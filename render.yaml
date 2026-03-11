@@ -14,6 +14,7 @@ services:
     runtime: image
     # You can give the service any name
     name: n8n-service
+    env: docker
     image:
       # Pulls the n8n image tagged as latest from Docker Hub
       url: docker.io/n8nio/n8n:latest
@@ -51,15 +52,24 @@ services:
         fromDatabase:
           name: n8n-db
           property: user
+      - key: N8N_PORT
+        value: 5678
+        
+      - key: N8N_ENCRYPTION_KEY
+        generateValue: true # Render generará un string seguro automáticamente
+      
+      # Webhooks (REEMPLAZA ESTO LUEGO)
+      - key: WEBHOOK_URL
+        value: https://TU_FUTURO_DOMINIO.onrender.com 
+      
+      # Opcional: Para evitar que n8n guarde ejecuciones exitosas y sature la BD
+      - key: EXECUTIONS_DATA_SAVE_ON_SUCCESS
+        value: none
+      - key: EXECUTIONS_DATA_SAVE_ON_ERROR
+        value: all
 
 databases:
   - name: n8n-db
+    databaseName: n8n
+    user: n8n_user
     plan: free
-    # The free instance type is limited to 1 GB of disk
-    # space.
-    #
-    # If you later upgrade to a paid instance type, you can
-    # increase the disk size to any multiple of 5 GB by
-    # setting the `diskSizeGB` property.
-    #
-    # diskSizeGB: 5
