@@ -1,74 +1,62 @@
-# Use this Blueprint to deploy n8n on Render as a web
-# service that uses a Postgres database to store
-# workflow data.
-#
-# This Blueprint uses free instance types (specified by
-# `plan`) for both the web service and the database. You
-# can upgrade to paid instance types at any time to
-# increase resources.
+# n8n en Render (plan gratuito) con base de datos en Supabase
+# Los valores con "sync: false" se rellenan en el panel de Render, no en GitHub.
 
 services:
   - type: web
-    plan: free
-    # This is the runtime for services that pull a prebuilt Docker image
-    runtime: image
-    # You can give the service any name
     name: n8n-service
+    plan: free
+    region: frankfurt
+    runtime: image
     image:
-      # Pulls the n8n image tagged as latest from Docker Hub
-      url: docker.io/n8nio/n8n:latest
+      url: docker.io/n8nio/n8n:2.49.9   # versión fija, no "latest"
+    healthCheckPath: /healthz
 
-    # All environment variables defined below are required!
-    #
-    # You can define additional environment variables as needed.
     envVars:
-      # Generates a base64-encoded key for
-      # encrypting credentials in n8n
-      #
-      # Do not modify this value after it's generated!
-      # If you do, you'll lose access to all credentials
-      # encrypted with the previous value.
+      # Cópiala y guárdala aparte tras el primer despliegue
       - key: N8N_ENCRYPTION_KEY
         generateValue: true
 
-      # These automatically populate connection details 
-      # for the Render Postgres database defined below
+      # Base de datos: datos del "Session pooler" de Supabase
       - key: DB_TYPE
         value: postgresdb
-      - key: DB_POSTGRESDB_DATABASE
-        fromDatabase:
-          name: n8n-db
-          property: database
       - key: DB_POSTGRESDB_HOST
-        fromDatabase:
-          name: n8n-db
-          property: host
-      - key: DB_POSTGRESDB_PASSWORD
-        fromDatabase:
-          name: n8n-db
-          property: password
+        sync: false
+      - key: DB_POSTGRESDB_PORT
+        value: 5432
+      - key: DB_POSTGRESDB_DATABASE
+        value: postgres
       - key: DB_POSTGRESDB_USER
-        fromDatabase:
-          name: n8n-db
-          property: user
+        sync: false
+      - key: DB_POSTGRESDB_PASSWORD
+        sync: false
+      - key: DB_POSTGRESDB_SSL_ENABLED
+        value: "true"
+      # Cifra la conexión, pero no verifica el certificado del servidor
+      - key: DB_POSTGRESDB_SSL_REJECT_UNAUTHORIZED
+        value: "false"
+
+      # Red y webhooks
+      - key: PORT
+        value: 5678
       - key: N8N_PORT
         value: 5678
-        
-      - key: N8N_ENCRYPTION_KEY
-        generateValue: true # Render generará un string seguro automáticamente
-      
-      # Webhooks (REEMPLAZA ESTO LUEGO)
       - key: WEBHOOK_URL
-        value: https://TU_FUTURO_DOMINIO.onrender.com 
-      
-      # Opcional: Para evitar que n8n guarde ejecuciones exitosas y sature la BD
+        sync: false   # https://<tu-app>.onrender.com/
+      - key: N8N_PROXY_HOPS
+        value: 1
+      - key: GENERIC_TIMEZONE
+        value: Europe/Madrid
+
+      # Ahorro de memoria y de base de datos
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=320   # punto de partida, ajustable
       - key: EXECUTIONS_DATA_SAVE_ON_SUCCESS
         value: none
       - key: EXECUTIONS_DATA_SAVE_ON_ERROR
         value: all
-
-databases:
-  - name: n8n-db
-    databaseName: n8n
-    user: n8n_user
-    plan: free
+      - key: EXECUTIONS_DATA_PRUNE
+        value: "true"
+      - key: EXECUTIONS_DATA_MAX_AGE
+        value: 168   # horas (7 días)
+      - key: N8N_DIAGNOSTICS_ENABLED
+        value: "false"
