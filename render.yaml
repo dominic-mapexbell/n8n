@@ -60,3 +60,5 @@ services:
         value: 168   # horas (7 días)
       - key: N8N_DIAGNOSTICS_ENABLED
         value: "false"
+      - key: DB_POSTGRESDB_SCHEMA
+        value: n8n
